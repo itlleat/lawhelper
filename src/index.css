@@ -1,0 +1,30 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; color: #1c2430; background: #f5f7fa; }
+.app { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+header { position: relative; }
+header h1 { margin: 0; }
+header .lang { position: absolute; top: 0; inset-inline-end: 0; }
+.field { display: flex; flex-direction: column; gap: .25rem; position: relative; }
+.field label { font-size: .85rem; font-weight: 600; }
+select, input { padding: .6rem; font-size: 1rem; border: 1px solid #b8c1cc; border-radius: 6px; }
+.search { display: grid; grid-template-columns: 1fr 2fr auto; gap: 1rem; align-items: end; margin: 1rem 0; }
+button { padding: .65rem 1.4rem; font-size: 1rem; background: #1f4e8c; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+button:disabled { opacity: .6; }
+.suggestions { position: absolute; top: 100%; inset-inline: 0; z-index: 1000; margin: 0; padding: 0; list-style: none; background: #fff; border: 1px solid #b8c1cc; border-radius: 6px; max-height: 240px; overflow: auto; }
+.suggestions li { padding: .5rem .7rem; cursor: pointer; }
+.suggestions li:hover, .suggestions li:focus { background: #e8eef7; }
+.results { display: grid; grid-template-columns: 2fr 1fr; gap: 1rem; }
+.map { height: 560px; border-radius: 8px; }
+.firm-list { list-style: none; padding: 0; margin: 0; max-height: 500px; overflow: auto; }
+.firm-list li { padding: .6rem; background: #fff; border: 1px solid #dde3ea; border-radius: 6px; margin-bottom: .5rem; cursor: pointer; }
+.firm-list li.selected { border-color: #1f4e8c; box-shadow: 0 0 0 2px #1f4e8c33; }
+.firm-marker span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #1f4e8c; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px #0006; }
+.firm-summary { display: flex; flex-direction: column; gap: .25rem; min-width: 190px; }
+.stars { color: #e0a100; }
+.rating-bar { height: 8px; background: #e3e7ec; border-radius: 4px; overflow: hidden; }
+.rating-bar div { height: 100%; background: #e0a100; }
+.muted { color: #667385; font-size: .85rem; }
+@media (max-width: 800px) {
+  .search, .results { grid-template-columns: 1fr; }
+  header .lang { position: static; margin-top: .5rem; }
+}
