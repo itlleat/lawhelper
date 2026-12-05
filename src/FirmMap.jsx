@@ -43,9 +43,11 @@ export function FirmSummary({ firm, t }) {
           <div>
             <Stars rating={firm.rating} /> {firm.rating.toFixed(1)} · {t('rating')}
           </div>
-          <div>
-            {firm.reviewCount} {t('reviews')}
-          </div>
+          {firm.reviewCount != null && (
+            <div>
+              {firm.reviewCount} {t('reviews')}
+            </div>
+          )}
         </>
       ) : (
         <div className="muted">{t('noReviewData')}</div>
@@ -60,6 +62,11 @@ export function FirmSummary({ firm, t }) {
       ) : (
         <span className="muted">{t('noWebsite')}</span>
       )}
+      {firm.attributions?.map((a, index) => (
+        <div key={`${a.provider}-${index}`}>
+          {a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer">{a.provider}</a> : a.provider}
+        </div>
+      ))}
     </div>
   )
 }

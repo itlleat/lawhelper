@@ -1,7 +1,7 @@
 import { SERVICE_KEYWORDS } from '../i18n.js'
+import { loadGoogleMaps } from './googleMaps.js'
 
 const OVERPASS = 'https://overpass-api.de/api/interpreter'
-const PLACES = 'https://places.googleapis.com/v1/places:searchText'
 const RADIUS_M = 15000
 
 export function distanceMiles(a, b) {
@@ -78,40 +78,40 @@ out center 100;`
 
 // Optional richer source (ratings + review counts) when a Google Places key is configured.
 export async function searchPlaces(center, serviceType, apiKey, signal) {
+  signal?.throwIfAborted()
+  const maps = await loadGoogleMaps(apiKey)
+  const { Place } = await maps.importLibrary('places')
+  signal?.throwIfAborted()
   const keywords = SERVICE_KEYWORDS[serviceType]
-  const res = await fetch(PLACES, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'X-Goog-Api-Key': apiKey,
-      'X-Goog-FieldMask':
-        'places.id,places.displayName,places.formattedAddress,places.location,places.websiteUri,places.rating,places.userRatingCount',
+  const { places } = await Place.searchByText({
+    fields: ['id', 'displayName', 'formattedAddress', 'location', 'websiteURI', 'rating', 'userRatingCount'],
+    textQuery: `${keywords} lawyer`.trim(),
+    maxResultCount: 20,
+    locationBias: {
+      center: { lat: center.lat, lng: center.lon },
+      radius: RADIUS_M,
     },
-    body: JSON.stringify({
-      textQuery: `${keywords} lawyer`.trim(),
-      maxResultCount: 20,
-      locationBias: {
-        circle: {
-          center: { latitude: center.lat, longitude: center.lon },
-          radius: RADIUS_M,
-        },
-      },
-    }),
-    signal,
   })
-  if (!res.ok) throw new Error(`Places failed: ${res.status}`)
-  const data = await res.json()
+  signal?.throwIfAborted()
   return withDistance(
-    (data.places || []).map((p) => ({
+    places.filter((p) => {
+      if (p.location) return true
+      console.warn('Google Places returned a result without a location:', p.id)
+      return false
+    }).map((p) => ({
       id: `g-${p.id}`,
-      name: p.displayName?.text || '',
+      name: p.displayName || '',
       address: p.formattedAddress || '',
-      lat: p.location.latitude,
-      lon: p.location.longitude,
-      website: normalizeUrl(p.websiteUri),
+      lat: p.location.lat(),
+      lon: p.location.lng(),
+      website: normalizeUrl(p.websiteURI),
       rating: p.rating ?? null,
       reviewCount: p.userRatingCount ?? null,
-      responseTime: null, // not exposed by any public API
+      responseTime: null,
+      attributions: (p.attributions || []).map((a) => ({
+        provider: a.provider,
+        url: normalizeUrl(a.providerURI),
+      })),
     })),
     center,
   )
@@ -124,8 +124,10 @@ function withDistance(firms, center) {
 }
 
 export function searchFirms(center, serviceType, signal) {
-  const key = import.meta.env.VITE_GOOGLE_PLACES_API_KEY
+  const key = googlePlacesKey
   return key
     ? searchPlaces(center, serviceType, key, signal)
     : searchOverpass(center, serviceType, signal)
 }
+
+export const googlePlacesKey = import.meta.env?.VITE_GOOGLE_PLACES_API_KEY

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { LANGUAGES, SERVICE_TYPES, detectLanguage, translate } from './i18n.js'
-import { searchFirms } from './services/search.js'
+import { googlePlacesKey, searchFirms } from './services/search.js'
 import LocationInput from './LocationInput.jsx'
 import FirmMap from './FirmMap.jsx'
+import GoogleFirmMap from './GoogleFirmMap.jsx'
 import './index.css'
 
 export default function App() {
@@ -11,7 +12,7 @@ export default function App() {
   const [place, setPlace] = useState(null)
   const [center, setCenter] = useState(null)
   const [firms, setFirms] = useState([])
-  const [status, setStatus] = useState('idle') // idle | loading | done | error | needLocation
+  const [status, setStatus] = useState('idle') // idle | loading | done | error | permissionDenied | needLocation
   const [selectedId, setSelectedId] = useState(null)
 
   const t = (key) => translate(lang, key)
@@ -34,8 +35,11 @@ export default function App() {
       setFirms(results)
       setSelectedId(null)
       setStatus('done')
-    } catch {
-      setStatus('error')
+    } catch (error) {
+      console.error('Firm search failed:', error)
+      setStatus(error?.code === 'PERMISSION_DENIED' && error?.endpoint === 'PLACES_SEARCH_TEXT'
+        ? 'permissionDenied'
+        : 'error')
     }
   }
 
@@ -84,16 +88,24 @@ export default function App() {
       <main>
         {status === 'needLocation' && <p role="alert">{t('pickLocation')}</p>}
         {status === 'error' && <p role="alert">{t('error')}</p>}
+        {status === 'permissionDenied' && <p role="alert">{t('placesPermissionDenied')}</p>}
         {status === 'done' && firms.length === 0 && <p>{t('noResults')}</p>}
-        {center && status !== 'error' && (
+        {status === 'done' && !googlePlacesKey && <p>{t('reviewsUnavailable')}</p>}
+        {center && status !== 'error' && status !== 'permissionDenied' && (
           <div className="results">
-            <FirmMap
+            {googlePlacesKey ? <GoogleFirmMap
               center={center}
               firms={firms}
               t={t}
               selectedId={selectedId}
               onSelect={setSelectedId}
-            />
+            /> : <FirmMap
+              center={center}
+              firms={firms}
+              t={t}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />}
             {firms.length > 0 && (
               <section>
                 <h2>
@@ -118,16 +130,24 @@ export default function App() {
                           </a>
                         </div>
                       )}
+                      {f.attributions?.map((a, index) => (
+                        <div key={`${a.provider}-${index}`}>
+                          {a.url ? <a href={a.url} target="_blank" rel="noopener noreferrer">{a.provider}</a> : a.provider}
+                        </div>
+                      ))}
                     </li>
                   ))}
                 </ul>
+                {googlePlacesKey && (
+                  <img className="google-attribution" src="/google-maps-attribution.svg" alt="Google Maps" />
+                )}
               </section>
             )}
           </div>
         )}
       </main>
       <footer className="muted">
-        Data: OpenStreetMap contributors / Nominatim / Overpass
+        {googlePlacesKey ? 'Location: OpenStreetMap contributors / Nominatim' : 'Data: OpenStreetMap contributors / Nominatim / Overpass'}
       </footer>
     </div>
   )
